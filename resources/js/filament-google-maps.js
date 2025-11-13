@@ -923,43 +923,72 @@ export default function filamentGoogleMapsField({
       // Remove existing delete button if any
       this.removeDeleteButton();
 
+      // Create a container for the button
+      const deleteButtonContainer = document.createElement("div");
+      deleteButtonContainer.id = "shape-delete-button-container";
+      deleteButtonContainer.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+      `;
+
       // Create a delete button
       const deleteButton = document.createElement("button");
-      deleteButton.textContent = "Delete Shape";
+      deleteButton.textContent = "🗑️ Delete Shape";
       deleteButton.id = "shape-delete-button";
       deleteButton.className = "filament-map-delete-button";
       deleteButton.style.cssText = `
-        position: absolute;
-        top: 10px;
-        right: 10px;
-        z-index: 999;
-        padding: 8px 16px;
+        padding: 10px 16px;
         background-color: #dc2626;
         color: white;
         border: none;
-        border-radius: 4px;
+        border-radius: 6px;
         cursor: pointer;
         font-size: 14px;
-        font-weight: 500;
+        font-weight: 600;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: background-color 0.2s;
       `;
+
+      deleteButton.addEventListener("mouseenter", () => {
+        deleteButton.style.backgroundColor = "#b91c1c";
+      });
+
+      deleteButton.addEventListener("mouseleave", () => {
+        deleteButton.style.backgroundColor = "#dc2626";
+      });
 
       deleteButton.addEventListener("click", (e) => {
         e.preventDefault();
+        e.stopPropagation();
         this.deleteShape(shape);
       });
 
-      // Find the map container and add the button
-      const mapContainer = mapEl.parentElement;
-      if (mapContainer) {
-        mapContainer.style.position = "relative";
-        mapContainer.appendChild(deleteButton);
-      }
+      deleteButtonContainer.appendChild(deleteButton);
+
+      // Add keyboard listener for Delete key
+      const keydownHandler = (e) => {
+        if (e.key === "Delete" || e.key === "Backspace") {
+          this.deleteShape(shape);
+        }
+      };
+
+      document.addEventListener("keydown", keydownHandler);
+      deleteButtonContainer.keydownHandler = keydownHandler;
+
+      // Add button to document body (fixed positioning works better with body)
+      document.body.appendChild(deleteButtonContainer);
     },
 
     removeDeleteButton: function () {
-      const deleteButton = document.getElementById("shape-delete-button");
-      if (deleteButton) {
-        deleteButton.remove();
+      const container = document.getElementById("shape-delete-button-container");
+      if (container) {
+        // Remove keyboard listener if it exists
+        if (container.keydownHandler) {
+          document.removeEventListener("keydown", container.keydownHandler);
+        }
+        container.remove();
       }
     },
 
