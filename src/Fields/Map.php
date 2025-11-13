@@ -83,6 +83,8 @@ class Map extends Field
 
     protected Closure|string|null $drawingField = null;
 
+    protected Closure|bool $singleShape = false;
+
     /**
      * Main field config variables
      */
@@ -108,6 +110,7 @@ class Map extends Field
             'polyline'  => true,
         ],
         'drawingField'         => null,
+        'singleShape'          => false,
         'statePath'            => '',
         'layers'               => [],
         'defaultZoom'          => 8,
@@ -810,6 +813,7 @@ class Map extends Field
             'drawingControlPosition' => $this->getDrawingControlPosition(),
             'drawingModes'           => $this->getDrawingModes(),
             'drawingField'           => $this->getDrawingField(),
+            'singleShape'            => $this->getSingleShape(),
             'layers'                 => $this->getLayers(),
             'reverseGeocodeFields'   => $this->getReverseGeocode(),
             'reverseGeocodeUsing'    => $this->getReverseGeocodeUsing(),
@@ -897,5 +901,23 @@ class Map extends Field
     public function getType(): string
     {
         return $this->evaluate($this->type);
+    }
+
+    /**
+     * Restrict the map to only allow one shape to be drawn at a time.
+     * When a new shape is drawn, the previous one will be automatically removed.
+     *
+     * @return $this
+     */
+    public function singleShape(Closure|bool $singleShape = true): static
+    {
+        $this->singleShape = $singleShape;
+
+        return $this;
+    }
+
+    public function getSingleShape(): bool
+    {
+        return $this->evaluate($this->singleShape);
     }
 }

@@ -71,6 +71,7 @@ export default function filamentGoogleMapsField({
   hasReverseGeocodeUsing = false,
   hasPlaceUpdatedUsing = false,
   mapType = 'roadmap',
+  singleShape = false,
 }) {
   return {
     state,
@@ -384,6 +385,11 @@ export default function filamentGoogleMapsField({
             this.drawingManager,
             "overlaycomplete",
             (event) => {
+              // If single shape mode is enabled, remove all existing shapes
+              if (singleShape) {
+                this.deleteAllShapes();
+              }
+
               event.overlay.type = event.type;
               event.overlay.id = this.guid();
               event.overlay.feature = this.instanceFeature(event.overlay);
@@ -906,6 +912,87 @@ export default function filamentGoogleMapsField({
           item.setEditable(false);
         }
       });
+
+      // Add delete button if single shape mode is enabled
+      if (singleShape && shape && shape.type !== google.maps.drawing.OverlayType.MARKER) {
+        this.addDeleteButton(shape);
+      }
+    },
+
+    addDeleteButton: function (shape) {
+      // Remove existing delete button if any
+      this.removeDeleteButton();
+
+      // Create a delete button
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete Shape";
+      deleteButton.id = "shape-delete-button";
+      deleteButton.className = "filament-map-delete-button";
+      deleteButton.style.cssText = `
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 999;
+        padding: 8px 16px;
+        background-color: #dc2626;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+      `;
+
+      deleteButton.addEventListener("click", (e) => {
+        e.preventDefault();
+        this.deleteShape(shape);
+      });
+
+      // Find the map container and add the button
+      const mapContainer = mapEl.parentElement;
+      if (mapContainer) {
+        mapContainer.style.position = "relative";
+        mapContainer.appendChild(deleteButton);
+      }
+    },
+
+    removeDeleteButton: function () {
+      const deleteButton = document.getElementById("shape-delete-button");
+      if (deleteButton) {
+        deleteButton.remove();
+      }
+    },
+
+    deleteShape: function (shape) {
+      // Remove from overlays array
+      this.overlays = this.overlays.filter((item) => item.id !== shape.id);
+
+      // Remove from map
+      shape.setMap(null);
+
+      // Remove from dataLayer
+      if (this.dataLayer && shape.feature) {
+        this.dataLayer.remove(shape.feature);
+      }
+
+      // Clear selection
+      this.clearSelection();
+      this.removeDeleteButton();
+
+      // Update the drawing field
+      this.drawingModified();
+    },
+
+    deleteAllShapes: function () {
+      this.overlays.forEach((overlay) => {
+        overlay.setMap(null);
+        if (this.dataLayer && overlay.feature) {
+          this.dataLayer.remove(overlay.feature);
+        }
+      });
+      this.overlays = [];
+      this.clearSelection();
+      this.removeDeleteButton();
     },
 
     clearSelection: function () {
