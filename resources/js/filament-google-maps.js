@@ -73,6 +73,8 @@ export default function filamentGoogleMapsField({
   mapType = 'roadmap',
   singleShape = false,
 }) {
+  console.log("✓ Filament Google Maps Fork Loaded");
+
   return {
     state,
     map: null,
